@@ -23,11 +23,21 @@ export async function post(webhook, e) {
   return r.ok;
 }
 
+function numericFlag(args, name, fallback, min) {
+  if (args[name] === undefined) return fallback;
+  const raw = args[name];
+  const value = typeof raw === 'number' ? raw : typeof raw === 'string' && raw.trim() !== '' ? Number(raw) : NaN;
+  if (!Number.isFinite(value) || value < min) throw new Error('Invalid --' + name + ': ' + JSON.stringify(raw) + '. Must be a number >= ' + min + '.');
+  return value;
+}
+
 export async function run(args) {
+  const minDevBuy = numericFlag(args, 'min-dev-buy', 0, 0);
+  const interval = numericFlag(args, 'interval', 15, 1);
   const webhook = args.webhook || process.env.DISCORD_WEBHOOK_URL;
   if (!webhook) throw new Error('Set DISCORD_WEBHOOK_URL (Discord channel settings > Integrations > Webhooks).');
   const type = args._[0] === 'graduations' ? 'graduations' : 'launches';
-  const opts = { minDevBuy: Number(args['min-dev-buy']) || 0 };
+  const opts = { minDevBuy };
   const seen = new Set();
   let first = !args.once;
   for (;;) {
@@ -37,6 +47,6 @@ export async function run(args) {
     if (first) console.log('Watching ' + type + '. New ones go to Discord.');
     first = false;
     if (args.once) return null;
-    await sleep((Number(args.interval) || 15) * 1000);
+    await sleep(interval * 1000);
   }
 }
